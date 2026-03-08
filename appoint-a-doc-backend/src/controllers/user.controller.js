@@ -12,25 +12,38 @@ import Razorpay from "razorpay";
 const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
+
     // check if all required fields are present
     if (!name || !email || !password) {
       return res
         .status(400)
         .json({ success: false, message: "All fields are required" });
     }
+
     // validate email format
     if (!validator.isEmail(email)) {
       return res
         .status(400)
         .json({ success: false, message: "Please enter a valid email" });
     }
+
     // validate strong password
     if (password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: "please enter a strong password",
+        message: "Please enter a strong password",
       });
     }
+
+    // check if email already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already exists",
+      });
+    }
+
     // hashing user password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
@@ -47,8 +60,8 @@ const registerUser = async (req, res) => {
     // generate token for new user
     const token = jwt.sign(
       { userId: savedUser._id },
-      process.env.JWT_SECRET_KEY,
-      //   { expiresIn: "1d" },
+      process.env.JWT_SECRET_KEY
+      // { expiresIn: "1d" },
     );
 
     res.status(201).json({
